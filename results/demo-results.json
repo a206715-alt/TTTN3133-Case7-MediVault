@@ -1,0 +1,70 @@
+{
+  "generated_utc": "2026-12-23T11:38:59+00:00",
+  "environment": {
+    "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "gcc": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "python": "3.12.3"
+  },
+  "data": "synthetic only",
+  "flaws": {
+    "1": {
+      "title": "Stack buffer overflow",
+      "cwe": "CWE-120 / CWE-121",
+      "vulnerable": {
+        "asan_triggered": true,
+        "returncode": 1,
+        "excerpt": [
+          "==326==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x77dc9f300060 at pc 0x77dca16a7923 bp 0x7ffe253aa1d0 sp 0x7ffe253a9978",
+          "WRITE of size 1001 at 0x77dc9f300060 thread T0",
+          "    #1 0x5a0260af83ba in main <repo>/demo/c/parser_before.c:20",
+          "    #0 0x5a0260af82d8 in main <repo>/demo/c/parser_before.c:13",
+          "SUMMARY: AddressSanitizer: stack-buffer-overflow ../../../../src/libsanitizer/asan/asan_interceptors.cpp:563 in strcpy"
+        ]
+      },
+      "secure": {
+        "oversize_rejected": true,
+        "boundary_accepted": true,
+        "oversize_output": "AFTER parser: REJECTED oversize/invalid field (error code 90)",
+        "boundary_output": "AFTER parser: accepted 63-byte boundary field"
+      },
+      "passed": true
+    },
+    "4": {
+      "title": "Temporary-file symlink race (TOCTOU)",
+      "cwe": "CWE-59 / CWE-377 / CWE-367",
+      "vulnerable": {
+        "output": "BEFORE handler followed the attacker symlink and wrote: OVERWRITTEN BY VULNERABLE HANDLER",
+        "protected_overwritten": true
+      },
+      "secure": {
+        "output": "AFTER handler created unique file /tmp/medivault-dicom-tMgGta and never reopened the predictable path",
+        "protected_unchanged": true,
+        "unique_file_created": true
+      },
+      "passed": true
+    },
+    "java_layer": {
+      "output": "=== FLAW 2 - HARDCODED PLAINTEXT SECRETS ===\nBEFORE  plaintext credential in app.config / DBConnector: MediVault#2026!\nAFTER   environment injection; value masked as ************************\n[PASS] fixed path reads the credential from protected runtime state\n\n=== FLAW 3 - SQL INJECTION IN STUDY SEARCH ===\nBEFORE rows returned: [MV-S-1001, MV-S-2001, MV-S-3001]\nAFTER prepared statement: []\n[PASS] prepared statement bound the payload as data\n\n=== FLAW 5 - MISSING OBJECT-LEVEL AUTHORIZATION ===\nBEFORE  IMAGE RELEASED: IMAGE:MV-S-3001\nAFTER   DENIED; zero image bytes returned\n[PASS] server-side assignment check blocked the non-assigned study\n\n=== FLAW 6 - VERBOSE DATABASE STACK TRACES ===\nBEFORE  database exception leaked to client:\n        org.h2.jdbc.JdbcSQLSyntaxErrorException: Table \"STUDIES_MISSING\" not found; SQL statement:\n        SELECT * FROM studies_missing [42102-232]\n        org.h2.message.DbException.getJdbcSQLException(DbException.java:514)\n        org.h2.message.DbException.getJdbcSQLException(DbException.java:489)\n        org.h2.message.DbException.get(DbException.java:223)\n        org.h2.message.DbException.get(DbException.java:199)\n        org.h2.command.Parser.getTableOrViewNotFoundDbException(Parser.java:7945)\n        org.h2.command.Parser.getTableOrViewNotFoundDbException(Parser.java:7916)\n        org.h2.command.Parser.readTableOrView(Parser.java:7895)\n        org.h2.command.Parser.readTablePrimary(Parser.java:1769)\n        org.h2.command.Parser.readTableReference(Parser.java:2249)\n        org.h2.command.Parser.parseSelectFromPart(Parser.java:2702)\n        org.h2.command.Parser.parseSelect(Parser.java:2810)\n        org.h2.command.Parser.parseQueryPrimary(Parser.java:2692)\n        org.h2.command.Parser.parseQueryTerm(Parser.java:2547)\n        org.h2.command.Parser.parseQueryExpressionBody(Parser.java:2526)\n        org.h2.command.Parser.parseQueryExpressionBodyAndEndOfQuery(Parser.java:2519)\n        org.h2.command.Parser.parseQueryExpression(Parser.java:2512)\n        org.h2.command.Parser.parseQuery(Parser.java:2479)\n        org.h2.command.Parser.parsePrepared(Parser.java:610)\n        org.h2.command.Parser.parse(Parser.java:581)\n        org.h2.command.Parser.parse(Parser.java:556)\n        org.h2.command.Parser.prepareCommand(Parser.java:484)\n        org.h2.engine.SessionLocal.prepareLocal(SessionLocal.java:645)\n        org.h2.engine.SessionLocal.prepareCommand(SessionLocal.java:561)\n        org.h2.jdbc.JdbcConnection.prepareCommand(JdbcConnection.java:1164)\n        org.h2.jdbc.JdbcStatement.executeQuery(JdbcStatement.java:94)\n        DemoRunner.demoVerboseErrors(DemoRunner.java:175)\n        DemoRunner.main(DemoRunner.java:44)\nAFTER   {\"error\":\"Internal server error\",\"correlationId\":\"704001b1-f600-45c4-b807-3a0b059567b5\"}\n[PASS] client receives a generic error and correlation ID only\n\nJAVA LAYER: 4/4 CHECKS PASSED",
+      "passed": true,
+      "environment": "OpenJDK 21 + H2 2.3.232"
+    },
+    "2": {
+      "title": "Hardcoded plaintext secrets",
+      "passed": true
+    },
+    "3": {
+      "title": "SQL injection",
+      "passed": true
+    },
+    "5": {
+      "title": "Missing image authorization",
+      "passed": true
+    },
+    "6": {
+      "title": "Verbose database stack traces",
+      "passed": true
+    }
+  },
+  "overall": "ALL CHECKS PASSED"
+}

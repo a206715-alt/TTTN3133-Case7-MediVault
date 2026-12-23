@@ -1,0 +1,135 @@
+MediVault Case Study 7 - executed standalone lab
+TTTN3133 Secure Programming - Group Project
+Data: synthetic only; parser and symlink fixtures run in a disposable temp area
+Platform: Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39
+GCC: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+Java: openjdk version "21.0.13.1" 2026-11-17
+================================================================
+
+FLAW 1 - STACK BUFFER OVERFLOW
+BEFORE  (AddressSanitizer)
+  =================================================================
+  ==326==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x77dc9f300060 at pc 0x77dca16a7923 bp 0x7ffe253aa1d0 sp 0x7ffe253a9978
+  WRITE of size 1001 at 0x77dc9f300060 thread T0
+      #0 0x77dca16a7922 in strcpy ../../../../src/libsanitizer/asan/asan_interceptors.cpp:563
+      #1 0x5a0260af83ba in main <repo>/demo/c/parser_before.c:20
+      #2 0x77dca122a1c9  (/lib/x86_64-linux-gnu/libc.so.6+0x2a1c9) (BuildId: 36332baa6d9a6dea0fc8a69c4fabb902da2741ed)
+      #3 0x77dca122a28a in __libc_start_main (/lib/x86_64-linux-gnu/libc.so.6+0x2a28a) (BuildId: 36332baa6d9a6dea0fc8a69c4fabb902da2741ed)
+      #4 0x5a0260af8204 in _start (<repo>/build/parser_before+0x1204) (BuildId: f580ff9f14c753bf0ee568045863c6986339c2de)
+
+  Address 0x77dc9f300060 is located in stack of thread T0 at offset 96 in frame
+      #0 0x5a0260af82d8 in main <repo>/demo/c/parser_before.c:13
+
+    This frame has 1 object(s):
+      [32, 96) 'header' (line 17) <== Memory access at offset 96 overflows this variable
+  HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork
+        (longjmp and C++ exceptions *are* supported)
+  SUMMARY: AddressSanitizer: stack-buffer-overflow ../../../../src/libsanitizer/asan/asan_interceptors.cpp:563 in strcpy
+  Shadow bytes around the buggy address:
+    0x77dc9f2ffd80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f2ffe00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f2ffe80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f2fff00: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f2fff80: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  =>0x77dc9f300000: f1 f1 f1 f1 00 00 00 00 00 00 00 00[f3]f3 f3 f3
+    0x77dc9f300080: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f300100: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f300180: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f300200: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    0x77dc9f300280: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+  Shadow byte legend (one shadow byte represents 8 application bytes):
+    Addressable:           00
+    Partially addressable: 01 02 03 04 05 06 07 
+    Heap left redzone:       fa
+    Freed heap region:       fd
+    Stack left redzone:      f1
+    Stack mid redzone:       f2
+    Stack right redzone:     f3
+    Stack after return:      f5
+    Stack use after scope:   f8
+    Global redzone:          f9
+    Global init order:       f6
+    Poisoned by user:        f7
+    Container overflow:      fc
+    Array cookie:            ac
+    Intra object redzone:    bb
+    ASan internal:           fe
+    Left alloca redzone:     ca
+    Right alloca redzone:    cb
+  ==326==ABORTING
+[PASS] vulnerable parser triggers an AddressSanitizer stack-buffer-overflow
+
+FLAW 1 - AFTER (fixed parser)
+  AFTER parser: REJECTED oversize/invalid field (error code 90)
+[PASS] fixed parser rejects the 1,000-byte field before copying
+  AFTER parser: accepted 63-byte boundary field
+[PASS] fixed parser still accepts the 63-byte boundary
+
+FLAW 4 - TEMPORARY-FILE SYMLINK RACE (TOCTOU)
+BEFORE
+  BEFORE handler followed the attacker symlink and wrote: OVERWRITTEN BY VULNERABLE HANDLER
+[PASS] vulnerable handler followed the attacker symlink
+AFTER
+  AFTER handler created unique file /tmp/medivault-dicom-tMgGta and never reopened the predictable path
+[PASS] mkstemp created a unique file and left the protected file unchanged
+
+SERVICE LAYER - JAVA 21 + IN-MEMORY H2 (synthetic records)
+=== FLAW 2 - HARDCODED PLAINTEXT SECRETS ===
+BEFORE  plaintext credential in app.config / DBConnector: MediVault#2026!
+AFTER   environment injection; value masked as ************************
+[PASS] fixed path reads the credential from protected runtime state
+
+=== FLAW 3 - SQL INJECTION IN STUDY SEARCH ===
+BEFORE rows returned: [MV-S-1001, MV-S-2001, MV-S-3001]
+AFTER prepared statement: []
+[PASS] prepared statement bound the payload as data
+
+=== FLAW 5 - MISSING OBJECT-LEVEL AUTHORIZATION ===
+BEFORE  IMAGE RELEASED: IMAGE:MV-S-3001
+AFTER   DENIED; zero image bytes returned
+[PASS] server-side assignment check blocked the non-assigned study
+
+=== FLAW 6 - VERBOSE DATABASE STACK TRACES ===
+BEFORE  database exception leaked to client:
+        org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "STUDIES_MISSING" not found; SQL statement:
+        SELECT * FROM studies_missing [42102-232]
+        org.h2.message.DbException.getJdbcSQLException(DbException.java:514)
+        org.h2.message.DbException.getJdbcSQLException(DbException.java:489)
+        org.h2.message.DbException.get(DbException.java:223)
+        org.h2.message.DbException.get(DbException.java:199)
+        org.h2.command.Parser.getTableOrViewNotFoundDbException(Parser.java:7945)
+        org.h2.command.Parser.getTableOrViewNotFoundDbException(Parser.java:7916)
+        org.h2.command.Parser.readTableOrView(Parser.java:7895)
+        org.h2.command.Parser.readTablePrimary(Parser.java:1769)
+        org.h2.command.Parser.readTableReference(Parser.java:2249)
+        org.h2.command.Parser.parseSelectFromPart(Parser.java:2702)
+        org.h2.command.Parser.parseSelect(Parser.java:2810)
+        org.h2.command.Parser.parseQueryPrimary(Parser.java:2692)
+        org.h2.command.Parser.parseQueryTerm(Parser.java:2547)
+        org.h2.command.Parser.parseQueryExpressionBody(Parser.java:2526)
+        org.h2.command.Parser.parseQueryExpressionBodyAndEndOfQuery(Parser.java:2519)
+        org.h2.command.Parser.parseQueryExpression(Parser.java:2512)
+        org.h2.command.Parser.parseQuery(Parser.java:2479)
+        org.h2.command.Parser.parsePrepared(Parser.java:610)
+        org.h2.command.Parser.parse(Parser.java:581)
+        org.h2.command.Parser.parse(Parser.java:556)
+        org.h2.command.Parser.prepareCommand(Parser.java:484)
+        org.h2.engine.SessionLocal.prepareLocal(SessionLocal.java:645)
+        org.h2.engine.SessionLocal.prepareCommand(SessionLocal.java:561)
+        org.h2.jdbc.JdbcConnection.prepareCommand(JdbcConnection.java:1164)
+        org.h2.jdbc.JdbcStatement.executeQuery(JdbcStatement.java:94)
+        DemoRunner.demoVerboseErrors(DemoRunner.java:175)
+        DemoRunner.main(DemoRunner.java:44)
+AFTER   {"error":"Internal server error","correlationId":"704001b1-f600-45c4-b807-3a0b059567b5"}
+[PASS] client receives a generic error and correlation ID only
+
+JAVA LAYER: 4/4 CHECKS PASSED
+
+ARTIFACTS
+  results/demo-results.json (machine-readable verdicts)
+  results/demo-output.txt (this transcript)
+  demo/evidence/demo-output.txt (same transcript)
+SAST and secret-scan evidence are recorded separately in sast/.
+================================================================
+Flaws covered: 6/6    ASan parser: PASS    symlink race: PASS    Java layer: PASS
+DEMO RESULT: ALL CHECKS PASSED

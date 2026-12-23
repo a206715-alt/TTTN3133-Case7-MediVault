@@ -1,0 +1,49 @@
+{
+  "generated_utc": "2026-12-23T11:39:11+00:00",
+  "semgrep": {
+    "version": "1.188.0",
+    "config": "p/security-audit",
+    "src": {
+      "target": "src/secure",
+      "files_scanned": 7,
+      "findings": 0,
+      "raw": "sast/semgrep-src-security-audit.json"
+    },
+    "demo": {
+      "targets": [
+        "demo/c/parser_before.c",
+        "demo/c/parser_after.c",
+        "demo/c/temp_before.c",
+        "demo/c/temp_after.c",
+        "demo/java/DemoRunner.java"
+      ],
+      "files_scanned": 5,
+      "findings": 1,
+      "intentional": [
+        {
+          "check_id": "c.lang.security.insecure-use-string-copy-fn.insecure-use-string-copy-fn",
+          "path": "demo/c/parser_before.c",
+          "line": 20
+        }
+      ],
+      "raw": "sast/semgrep-demo-security-audit.json"
+    }
+  },
+  "gitleaks": {
+    "version": "8.30.1",
+    "scope": "working tree; no .git history",
+    "leaks": 0,
+    "raw": "sast/gitleaks-full.json"
+  },
+  "manual_review": [
+    {
+      "flaw": 3,
+      "reason": "The custom Java SQL builder is not followed by the stock Semgrep rules; the H2 lab demonstrates the injection and the prepared-statement fix."
+    },
+    {
+      "flaw": 5,
+      "reason": "Missing object-level authorization is an absence of a check; the runtime lab verifies the assignment lookup and denial."
+    }
+  ],
+  "triage": "The single Semgrep demo finding is the intentional strcpy fixture at demo/c/parser_before.c:20; src/secure is the clean production baseline."
+}

@@ -1,0 +1,17 @@
+# Local build and tool state
+build/
+demo-temp/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Real runtime secrets (never commit)
+.env
+*.local

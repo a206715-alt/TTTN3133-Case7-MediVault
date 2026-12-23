@@ -1,0 +1,11 @@
+services:
+  demo:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    image: medivault-case7-demo:latest
+    network_mode: none
+    volumes:
+      - ./results:/app/results
+      - ./demo/evidence:/app/demo/evidence
+    command: ["python3", "run_demo.py", "--inside"]
